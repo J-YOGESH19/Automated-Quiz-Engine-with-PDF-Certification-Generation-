@@ -4,65 +4,349 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quiz - Quiz Engine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>">
     <link rel="stylesheet" href="style.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --ink: #0e0e0e;
+            --paper: #f5f2eb;
+            --cream: #ede9df;
+            --accent: #c8401a;
+            --accent-light: #f0e6e0;
+            --gold: #b8922a;
+            --muted: #6b6560;
+            --card-bg: #ffffff;
+            --border: #d9d4ca;
+            --success: #2d7a42;
+            --success-bg: #eaf6ec;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--paper);
+            color: var(--ink);
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            padding: 16px 40px;
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(245,242,235,0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+        .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .logo-icon {
+            width: 34px; height: 34px; background: var(--accent); color: #fff;
+            font-family: 'Playfair Display', serif; font-weight: 900; font-size: 16px;
+            display: flex; align-items: center; justify-content: center; border-radius: 8px;
+        }
+        .logo h2 { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; color: var(--ink); }
+        .logo h2 span { color: var(--accent); }
+        .nav-menu { display: flex; gap: 32px; list-style: none; align-items: center; }
+        .nav-link { text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 500; transition: color 0.2s; }
+        .nav-link:hover { color: var(--ink); }
+        .menu-toggle { display: none; }
+
+        /* MAIN */
+        main {
+            flex: 1; padding: 88px 24px 60px;
+            display: flex; justify-content: center; align-items: flex-start;
+        }
+
+        .quiz-wrapper { max-width: 720px; width: 100%; }
+
+        /* QUIZ HEADER */
+        .quiz-header {
+            margin-bottom: 28px;
+            animation: fadeUp 0.6s ease both;
+        }
+        .quiz-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 28px; font-weight: 900;
+            letter-spacing: -0.5px; margin-bottom: 16px;
+        }
+
+        .progress-track {
+            height: 6px; background: var(--cream);
+            border-radius: 99px; overflow: hidden; margin-bottom: 8px;
+            border: 1px solid var(--border);
+        }
+        .progress-fill {
+            height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold));
+            border-radius: 99px; transition: width 0.4s ease;
+        }
+        .progress-meta {
+            display: flex; justify-content: space-between;
+            font-size: 12px; color: var(--muted); font-weight: 500;
+        }
+
+        /* QUESTION CARD */
+        .question-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px; padding: 36px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            animation: fadeUp 0.5s ease both;
+            position: relative; overflow: hidden;
+        }
+        .question-card::before {
+            content: ''; position: absolute;
+            top: 0; left: 24px; right: 24px; height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--gold));
+        }
+
+        .question-badge {
+            display: inline-flex; align-items: center;
+            font-size: 11px; font-weight: 500; letter-spacing: 1px;
+            text-transform: uppercase; color: var(--muted);
+            background: var(--cream); border: 1px solid var(--border);
+            padding: 4px 12px; border-radius: 20px; margin-bottom: 16px;
+        }
+
+        .question-text {
+            font-size: 18px; font-weight: 500; line-height: 1.6;
+            margin-bottom: 28px; color: var(--ink);
+        }
+
+        /* OPTIONS */
+        .options-list { display: flex; flex-direction: column; gap: 10px; }
+
+        .option-label {
+            display: flex; align-items: center; gap: 14px;
+            padding: 14px 18px; border-radius: 12px;
+            border: 1.5px solid var(--border);
+            background: var(--paper); cursor: pointer;
+            transition: all 0.18s ease; user-select: none;
+        }
+        .option-label:hover { border-color: var(--accent); background: var(--accent-light); }
+        .option-label input[type="radio"] { display: none; }
+        .option-label.selected {
+            border-color: var(--accent);
+            background: var(--accent-light);
+        }
+
+        .option-key {
+            width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+            background: var(--cream); border: 1.5px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 700; color: var(--muted);
+            transition: all 0.18s;
+        }
+        .option-label.selected .option-key {
+            background: var(--accent); border-color: var(--accent); color: #fff;
+        }
+        .option-text { font-size: 14px; font-weight: 400; line-height: 1.5; }
+
+        /* NAVIGATION */
+        .nav-row {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px;
+        }
+        .btn {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 12px 24px; border-radius: 10px;
+            font-size: 14px; font-weight: 500;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer; border: none; transition: all 0.2s;
+            text-decoration: none;
+        }
+        .btn-secondary { background: transparent; color: var(--ink); border: 1.5px solid var(--border); }
+        .btn-secondary:hover { border-color: var(--ink); background: var(--cream); }
+        .btn-primary { background: var(--ink); color: #fff; }
+        .btn-primary:hover { background: #1f1f1f; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover { background: #236335; transform: translateY(-1px); }
+        .btn.hidden { display: none; }
+
+        /* QUESTION MAP */
+        .question-map {
+            background: var(--card-bg); border: 1px solid var(--border);
+            border-radius: 14px; padding: 20px; margin-bottom: 20px;
+        }
+        .map-title { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 12px; }
+        .map-dots { display: flex; flex-wrap: wrap; gap: 8px; }
+        .map-dot {
+            width: 32px; height: 32px; border-radius: 8px;
+            border: 1.5px solid var(--border); background: var(--paper);
+            font-size: 11px; font-weight: 600; color: var(--muted);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.15s;
+        }
+        .map-dot:hover { border-color: var(--accent); color: var(--accent); }
+        .map-dot.answered { background: var(--success-bg); border-color: #5cb97a; color: var(--success); }
+        .map-dot.current { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+        /* LOADING */
+        .loading {
+            display: flex; align-items: center; justify-content: center;
+            gap: 12px; padding: 60px; color: var(--muted); font-size: 14px;
+        }
+        .spinner {
+            width: 24px; height: 24px; border-radius: 50%;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* RESULT */
+        .result-card {
+            background: var(--card-bg); border: 1px solid var(--border);
+            border-radius: 20px; padding: 48px 36px;
+            text-align: center; animation: fadeUp 0.6s ease both;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        }
+        .result-icon { font-size: 64px; margin-bottom: 20px; line-height: 1; }
+        .result-score {
+            font-family: 'Playfair Display', serif;
+            font-size: 48px; font-weight: 900; line-height: 1; margin-bottom: 8px;
+        }
+        .result-score.pass { color: var(--success); }
+        .result-score.fail { color: var(--accent); }
+        .result-pct {
+            font-size: 16px; color: var(--muted); margin-bottom: 8px; font-weight: 300;
+        }
+        .result-status {
+            font-size: 15px; font-weight: 500; margin-bottom: 32px;
+        }
+        .result-status.pass { color: var(--success); }
+        .result-status.fail { color: var(--accent); }
+        .result-divider { width: 60px; height: 2px; background: var(--border); margin: 20px auto; }
+        .result-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+        /* TOAST */
+        .toast-container {
+            position: fixed; bottom: 28px; right: 28px;
+            display: flex; flex-direction: column; gap: 10px; z-index: 999;
+        }
+        .toast {
+            background: var(--ink); color: #fff;
+            padding: 12px 20px; border-radius: 10px;
+            font-size: 13px; font-weight: 500;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            animation: slideIn 0.3s ease;
+        }
+        .toast.success { background: var(--success); }
+        .toast.error { background: #c0392b; }
+
+        /* FOOTER */
+        .footer {
+            text-align: center; padding: 20px;
+            font-size: 12px; color: var(--muted);
+            border-top: 1px solid var(--border);
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 600px) {
+            .navbar { padding: 14px 20px; }
+            main { padding: 76px 16px 40px; }
+            .question-card { padding: 24px; }
+            .nav-menu { display: none; }
+            .menu-toggle {
+                display: flex; flex-direction: column; gap: 5px;
+                background: none; border: none; cursor: pointer;
+            }
+            .menu-toggle span { width: 22px; height: 2px; background: var(--ink); border-radius: 2px; }
+        }
+    </style>
 </head>
 <body>
+
     <nav class="navbar" id="navbar">
-        <div class="nav-container">
-            <div class="logo">
-                <span class="logo-icon">📝</span>
-                <h2>Quiz Engine</h2>
-            </div>
-            <button class="menu-toggle" onclick="document.querySelector('.nav-menu').classList.toggle('active')" aria-label="Toggle menu"><span></span><span></span><span></span></button>
-            <ul class="nav-menu">
-                <li><a href="index.html" class="nav-link">Home</a></li>
-                <li><a href="student-access.html" class="nav-link">Take a Quiz</a></li>
-            </ul>
-        </div>
+        <a href="index.html" class="logo">
+            <div class="logo-icon">Q</div>
+            <h2>Quiz<span>Engine</span></h2>
+        </a>
+        <button class="menu-toggle" onclick="document.querySelector('.nav-menu').classList.toggle('active')" aria-label="Toggle menu">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-menu">
+            <li><a href="index.html" class="nav-link">Home</a></li>
+            <li><a href="student-access.html" class="nav-link">Take a Quiz</a></li>
+        </ul>
     </nav>
 
-    <div class="container">
-        <div id="quiz-section" class="quiz-container">
-            <div class="quiz-header">
-                <h1 id="quiz-title"></h1>
-                <div class="progress-bar">
-                    <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+    <main>
+        <div class="quiz-wrapper">
+
+            <!-- QUIZ SECTION -->
+            <div id="quiz-section">
+                <div class="quiz-header">
+                    <div class="quiz-title" id="quiz-title"></div>
+                    <div class="progress-track">
+                        <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+                    </div>
+                    <div class="progress-meta">
+                        <span id="progress-text">Question 0 of 0</span>
+                        <span id="answered-count">0 answered</span>
+                    </div>
                 </div>
-                <p id="progress-text" class="progress-text">Question 0 of 0</p>
+
+                <!-- QUESTION MAP -->
+                <div class="question-map" id="question-map" style="display:none;">
+                    <div class="map-title">Question Navigator</div>
+                    <div class="map-dots" id="map-dots"></div>
+                </div>
+
+                <form id="quiz-form">
+                    <div id="quiz-content">
+                        <div class="question-card">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Loading questions…
+                            </div>
+                        </div>
+                    </div>
+                    <div class="nav-row" id="nav-buttons" style="display:none;">
+                        <button type="button" id="prev-btn" onclick="previousQuestion()" class="btn btn-secondary hidden">← Previous</button>
+                        <div style="flex:1;"></div>
+                        <button type="button" id="next-btn" onclick="nextQuestion()" class="btn btn-primary">Next →</button>
+                        <button type="submit" id="submit-btn" class="btn btn-success hidden">✅ Submit Quiz</button>
+                    </div>
+                </form>
             </div>
 
-            <!-- Name collection removed — already collected on student-access page -->
-
-            <form id="quiz-form" class="quiz-form">
-                <div id="quiz-content">
-                    <div class="loading"><div class="spinner"></div>Loading questions...</div>
-                </div>
-                <div class="navigation-buttons" id="nav-buttons" style="display:none;">
-                    <button type="button" id="prev-btn" onclick="previousQuestion()" class="btn btn-secondary" style="display:none;">← Previous</button>
-                    <div style="flex:1;"></div>
-                    <button type="button" id="next-btn" onclick="nextQuestion()" class="btn btn-primary">Next →</button>
-                    <button type="submit" id="submit-btn" class="btn btn-success" style="display:none;">✅ Submit Quiz</button>
-                </div>
-            </form>
-
-            <div id="result-container" class="result-container hidden">
-                <div id="result-icon" class="result-icon"></div>
-                <h2 id="score-display"></h2>
-                <p id="percentage-display" class="result-percentage"></p>
-                <p id="status-display" class="result-status"></p>
-                <div class="result-actions" style="margin-top: 2rem; display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
-                    <button id="download-cert-btn" class="btn btn-success hidden">📄 Download Certificate</button>
-                    <a href="student-access.html" class="btn btn-primary">🔄 Take Another Quiz</a>
+            <!-- RESULT SECTION -->
+            <div id="result-container" class="hidden">
+                <div class="result-card">
+                    <div id="result-icon" class="result-icon"></div>
+                    <div id="score-display" class="result-score"></div>
+                    <div id="percentage-display" class="result-pct"></div>
+                    <div class="result-divider"></div>
+                    <div id="status-display" class="result-status"></div>
+                    <div class="result-actions">
+                        <button id="download-cert-btn" class="btn btn-success hidden">📄 Download Certificate</button>
+                        <a href="student-access.html" class="btn btn-primary">↩ Take Another Quiz</a>
+                    </div>
                 </div>
             </div>
+
         </div>
-    </div>
+    </main>
 
     <div class="toast-container" id="toast-container"></div>
 
     <footer class="footer">
-        <p>&copy; 2026 Quiz Engine. All rights reserved.</p>
+        <p>© 2026 QuizEngine. Built with ❤️ for educators everywhere.</p>
     </footer>
 
     <script src="student-quiz.js"></script>

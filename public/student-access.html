@@ -4,62 +4,322 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Take a Quiz - Quiz Engine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>">
     <link rel="stylesheet" href="style.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --ink: #0e0e0e;
+            --paper: #f5f2eb;
+            --cream: #ede9df;
+            --accent: #c8401a;
+            --accent-light: #f0e6e0;
+            --gold: #b8922a;
+            --muted: #6b6560;
+            --card-bg: #ffffff;
+            --border: #d9d4ca;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--paper);
+            color: var(--ink);
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            padding: 16px 40px;
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(245,242,235,0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+        .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .logo-icon {
+            width: 34px; height: 34px; background: var(--accent); color: #fff;
+            font-family: 'Playfair Display', serif; font-weight: 900; font-size: 16px;
+            display: flex; align-items: center; justify-content: center; border-radius: 8px;
+        }
+        .logo h2 { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; color: var(--ink); }
+        .logo h2 span { color: var(--accent); }
+        .nav-menu { display: flex; gap: 32px; list-style: none; align-items: center; }
+        .nav-link { text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 500; transition: color 0.2s; position: relative; }
+        .nav-link::after { content: ''; position: absolute; bottom: -3px; left: 0; right: 0; height: 1.5px; background: var(--accent); transform: scaleX(0); transition: transform 0.2s; }
+        .nav-link:hover, .nav-link.active { color: var(--ink); }
+        .nav-link:hover::after, .nav-link.active::after { transform: scaleX(1); }
+        .menu-toggle { display: none; }
+
+        /* MAIN */
+        .main {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            padding: 100px 24px 60px;
+        }
+
+        .page-grid {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 60px; max-width: 960px; width: 100%;
+            align-items: center;
+        }
+
+        /* LEFT SIDE */
+        .left-side { animation: fadeUp 0.7s ease both; }
+
+        .eyebrow {
+            display: inline-flex; align-items: center; gap: 7px;
+            font-size: 11px; font-weight: 500; letter-spacing: 1.5px;
+            text-transform: uppercase; color: var(--accent);
+            background: var(--accent-light); border: 1px solid rgba(200,64,26,0.2);
+            padding: 5px 12px; border-radius: 20px; margin-bottom: 20px;
+        }
+        .eyebrow::before { content: '●'; font-size: 7px; }
+
+        .left-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(34px, 4vw, 48px);
+            font-weight: 900; line-height: 1.1;
+            letter-spacing: -1px; margin-bottom: 16px;
+        }
+        .left-title em { font-style: italic; color: var(--accent); }
+
+        .left-desc {
+            font-size: 15px; color: var(--muted); line-height: 1.7;
+            font-weight: 300; margin-bottom: 36px; max-width: 400px;
+        }
+
+        /* STEPS */
+        .steps { display: flex; flex-direction: column; gap: 16px; }
+        .step { display: flex; align-items: flex-start; gap: 14px; }
+        .step-num {
+            width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+            background: var(--ink); color: #fff;
+            font-size: 12px; font-weight: 700;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .step-text { font-size: 14px; color: var(--muted); line-height: 1.5; padding-top: 4px; }
+        .step-text strong { color: var(--ink); font-weight: 500; }
+
+        /* RIGHT SIDE — FORM CARD */
+        .right-side { animation: fadeUp 0.7s ease 0.15s both; }
+
+        .form-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px; padding: 36px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.08);
+            position: relative; overflow: hidden;
+        }
+        .form-card::before {
+            content: ''; position: absolute;
+            top: 0; left: 24px; right: 24px; height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--gold));
+        }
+
+        .form-card-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px; font-weight: 700; margin-bottom: 6px;
+        }
+        .form-card-sub {
+            font-size: 13px; color: var(--muted);
+            margin-bottom: 28px; font-weight: 300;
+        }
+
+        .form-group { margin-bottom: 18px; }
+        .form-group label {
+            display: block; font-size: 11px; font-weight: 500;
+            letter-spacing: 0.8px; text-transform: uppercase;
+            color: var(--muted); margin-bottom: 7px;
+        }
+        .form-group input {
+            width: 100%; padding: 12px 14px;
+            border: 1.5px solid var(--border); border-radius: 8px;
+            font-size: 14px; font-family: 'DM Sans', sans-serif;
+            background: var(--paper); color: var(--ink);
+            transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+        }
+        .form-group input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(200,64,26,0.1);
+            background: #fff;
+        }
+
+        .code-input {
+            text-transform: uppercase !important;
+            letter-spacing: 6px !important;
+            font-size: 22px !important;
+            text-align: center !important;
+            font-weight: 700 !important;
+        }
+
+        .btn-submit {
+            width: 100%; padding: 14px;
+            background: var(--ink); color: #fff;
+            border: none; border-radius: 10px;
+            font-size: 15px; font-weight: 500;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            margin-top: 8px;
+        }
+        .btn-submit:hover { background: #1f1f1f; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+        .btn-submit:disabled { background: #aaa; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .divider {
+            text-align: center; font-size: 12px; color: var(--muted);
+            margin: 20px 0; display: flex; align-items: center; gap: 12px;
+        }
+        .divider::before, .divider::after {
+            content: ''; flex: 1; height: 1px; background: var(--border);
+        }
+
+        .teacher-link {
+            display: block; text-align: center;
+            font-size: 13px; color: var(--muted); text-decoration: none;
+            transition: color 0.2s;
+        }
+        .teacher-link span { color: var(--accent); font-weight: 500; }
+        .teacher-link:hover span { text-decoration: underline; }
+
+        /* ERROR */
+        .error-message {
+            background: #fdf0ef; border: 1px solid #f5c6c2;
+            color: #c0392b; border-radius: 8px;
+            padding: 10px 14px; font-size: 13px;
+            margin-bottom: 16px; display: none;
+        }
+        .error-message.visible { display: block; }
+
+        /* TOAST */
+        .toast-container {
+            position: fixed; bottom: 28px; right: 28px;
+            display: flex; flex-direction: column; gap: 10px; z-index: 999;
+        }
+        .toast {
+            background: var(--ink); color: #fff;
+            padding: 12px 20px; border-radius: 10px;
+            font-size: 13px; font-weight: 500;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            animation: slideIn 0.3s ease;
+        }
+        .toast.success { background: #2d7a42; }
+        .toast.error { background: #c0392b; }
+
+        /* FOOTER */
+        .footer {
+            text-align: center; padding: 20px;
+            font-size: 12px; color: var(--muted);
+            border-top: 1px solid var(--border);
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 760px) {
+            .page-grid { grid-template-columns: 1fr; gap: 32px; }
+            .left-side { text-align: center; }
+            .left-desc { margin: 0 auto 28px; }
+            .steps { display: none; }
+            .navbar { padding: 14px 20px; }
+            .nav-menu { display: none; }
+            .menu-toggle {
+                display: flex; flex-direction: column; gap: 5px;
+                background: none; border: none; cursor: pointer;
+            }
+            .menu-toggle span { width: 22px; height: 2px; background: var(--ink); border-radius: 2px; }
+        }
+    </style>
 </head>
 <body>
+
     <nav class="navbar" id="navbar">
-        <div class="nav-container">
-            <div class="logo">
-                <span class="logo-icon">📝</span>
-                <h2>Quiz Engine</h2>
-            </div>
-            <button class="menu-toggle" onclick="document.querySelector('.nav-menu').classList.toggle('active')" aria-label="Toggle menu"><span></span><span></span><span></span></button>
-            <ul class="nav-menu">
-                <li><a href="index.html" class="nav-link">Home</a></li>
-                <li><a href="teacher-auth.html" class="nav-link">For Teachers</a></li>
-                <li><a href="student-access.html" class="nav-link active">For Students</a></li>
-            </ul>
-        </div>
+        <a href="index.html" class="logo">
+            <div class="logo-icon">Q</div>
+            <h2>Quiz<span>Engine</span></h2>
+        </a>
+        <button class="menu-toggle" onclick="document.querySelector('.nav-menu').classList.toggle('active')" aria-label="Toggle menu">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-menu">
+            <li><a href="index.html" class="nav-link">Home</a></li>
+            <li><a href="teacher-auth.html" class="nav-link">For Teachers</a></li>
+            <li><a href="student-access.html" class="nav-link active">For Students</a></li>
+        </ul>
     </nav>
 
-    <div class="container">
-        <div class="student-access-container">
-            <div class="auth-header">
-                <h1>🎓 Take a Quiz</h1>
-                <p class="auth-subtitle">Enter your teacher's access code to begin the assessment</p>
+    <main class="main">
+        <div class="page-grid">
+
+            <!-- LEFT -->
+            <div class="left-side">
+                <div class="eyebrow">For Students</div>
+                <h1 class="left-title">Ready to <em>take</em> your quiz?</h1>
+                <p class="left-desc">No account needed. Just enter your name and the access code your teacher gave you.</p>
+                <div class="steps">
+                    <div class="step">
+                        <div class="step-num">1</div>
+                        <div class="step-text"><strong>Ask your teacher</strong> for an access code</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">2</div>
+                        <div class="step-text"><strong>Enter your name</strong> and the code below</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">3</div>
+                        <div class="step-text"><strong>Answer all questions</strong> at your own pace</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">4</div>
+                        <div class="step-text"><strong>Get instant results</strong> and download your certificate if you pass 🎉</div>
+                    </div>
+                </div>
             </div>
 
-            <form id="access-code-form" class="access-code-form">
-                <div id="access-error" class="error-message"></div>
-                <div class="form-group">
-                    <label for="student-name">Your Name</label>
-                    <input type="text" id="student-name" placeholder="Enter your full name" minlength="2" required autofocus>
-                </div>
-                <div class="form-group">
-                    <label for="access-code">Access Code</label>
-                    <input type="text" id="access-code" placeholder="e.g. AB12CD34" maxlength="8" style="text-transform:uppercase; letter-spacing: 3px; font-size: 1.2rem; text-align: center; font-weight: 600;" required>
-                </div>
-                <button type="submit" class="btn btn-primary btn-full" id="access-btn">🚀 Start Quiz</button>
-            </form>
+            <!-- RIGHT -->
+            <div class="right-side">
+                <div class="form-card">
+                    <div class="form-card-title">Enter Access Code</div>
+                    <div class="form-card-sub">Your teacher will provide this code</div>
 
-            <div class="info-box" style="margin-top: 2rem; background: var(--bg-secondary); border-radius: var(--radius-lg); padding: 1.5rem;">
-                <h3>📋 How it works</h3>
-                <ol style="margin-top: 0.75rem; padding-left: 1.25rem; color: var(--text-secondary); line-height: 1.8;">
-                    <li>Ask your teacher for an access code</li>
-                    <li>Enter your name and the code above</li>
-                    <li>Answer all the questions</li>
-                    <li>Submit and get instant results</li>
-                    <li>Download your certificate if you pass! 🎉</li>
-                </ol>
+                    <form id="access-code-form">
+                        <div id="access-error" class="error-message"></div>
+                        <div class="form-group">
+                            <label for="student-name">Your Full Name</label>
+                            <input type="text" id="student-name" placeholder="e.g. J Yogesh" minlength="2" required autofocus>
+                        </div>
+                        <div class="form-group">
+                            <label for="access-code">Access Code</label>
+                            <input type="text" id="access-code" class="code-input" placeholder="A3F9" maxlength="8" required>
+                        </div>
+                        <button type="submit" class="btn-submit" id="access-btn">
+                            Start Quiz →
+                        </button>
+                    </form>
+
+                    <div class="divider">or</div>
+                    <a href="teacher-auth.html" class="teacher-link">
+                        Are you a teacher? <span>Create a quiz →</span>
+                    </a>
+                </div>
             </div>
+
         </div>
-    </div>
+    </main>
 
     <div class="toast-container" id="toast-container"></div>
 
     <footer class="footer">
-        <p>&copy; 2026 Quiz Engine. All rights reserved.</p>
+        <p>© 2026 QuizEngine. Built with ❤️ for educators everywhere.</p>
     </footer>
 
     <script src="student-access.js"></script>

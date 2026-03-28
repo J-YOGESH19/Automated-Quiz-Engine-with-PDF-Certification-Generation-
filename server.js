@@ -1178,9 +1178,9 @@ app.get('/api/certificate/:resultId', rateLimit({ key: 'certificate', maxRequest
     doc.end();
 }));
 
-app.get('*', (req, res) => {
+app.use((req, res, next) => {
     if (req.path.startsWith('/api/')) {
-        return res.status(404).json({ error: 'Endpoint not found' });
+        return next();
     }
     return res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
@@ -1191,7 +1191,7 @@ app.use((error, req, res, next) => {
     }
 
     console.error('Unhandled server error:', error);
-    if (res.headersSent) return next(error);
+    if (res.headersSent) return;
     return res.status(500).json({ error: 'Internal server error' });
 });
 
